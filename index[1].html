@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blanket Run</title>
+<style>
+:root{--bg:#eef3f8;--card:#fff;--ink:#172a45;--wool:#b3364a;--line:#c8d5e3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{background:var(--ink);color:#fff;padding:20px 16px;border-bottom:8px dashed var(--wool)}
+main{max-width:640px;margin:auto;padding:16px}
+h1{margin:0;font-family:Georgia,serif}
+h2{font-family:Georgia,serif;margin:28px 0 8px}
+input,button{font:inherit;padding:10px 12px;border-radius:6px;border:1px solid var(--line)}
+input{width:100%}
+button{background:var(--wool);color:#fff;border:0;margin:8px 8px 0 0;cursor:pointer}
+.row{background:var(--card);border-left:6px solid var(--wool);padding:12px;margin-bottom:10px}
+#msg{position:sticky;top:0;background:#ffe9a8;padding:10px 16px}
+#msg:empty{display:none}
+</style>
+</head>
+<body>
+<header><h1>Blanket Run</h1>Warm layers, from collection point to shelter.</header>
+<div id="msg" role="status"></div>
+<main>
+  <p><label for="name">Your volunteer name</label><input id="name" placeholder="e.g. Asha"></p>
+  <h2>Bundles</h2><div id="bundles">Loading…</div>
+  <h2>Shelter needs</h2><div id="needs"></div>
+  <h2>Stock at collection points</h2><div id="stock"></div>
+</main>
+<script>
+const API = "https://j6nyoy0grk.execute-api.ap-southeast-2.amazonaws.com"; // no slash at the end
+
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+let data = {Bundles: [], Stock: [], Needs: []};
+
+async function load() {
+  try {
+    data = await (await fetch(API + "/dashboard")).json();
+    render();
+  } catch (e) {
+    $("msg").textContent = "Cannot reach the API. Check the URL and CORS.";
+  }
+}
+
+function render() {
+  $("bundles").innerHTML = data.Bundles.map((b, i) => {
+    let buttons = "";
+    if (b.status === "OPEN")
+      buttons = data.Needs.map((n, j) => n.item === b.item && n.unmet >= b.qty
+        ? `<button onclick="claim(${i},${j})">Claim for ${esc(n.shelterId)}</button>` : "").join("");
+    if (b.status === "CLAIMED") buttons = btn(i, "pickup", "Picked up") + btn(i, "release", "Release");
+    if (b.status === "PICKED_UP") buttons = btn(i, "deliver", "Delivered");
+    if (b.status === "REDIRECT") buttons = btn(i, "return", "Returned to point");
+    return `<div class="row"><b>${esc(b.bundleId)}: ${b.qty} × ${esc(b.item)}</b><br>
+      From ${esc(b.pointId)}. Status: ${esc(b.status)}
+      ${b.claimedBy ? ", " + esc(b.claimedBy) + " for " + esc(b.shelterId) : ""}<br>${buttons}</div>`;
+  }).join("") || "No bundles yet.";
+
+  $("needs").innerHTML = data.Needs.map((n, j) =>
+    `<div class="row"><b>${esc(n.shelterId)}: ${esc(n.item)}</b><br>
+     Asked for ${n.requested}, still needs ${n.unmet}<br>
+     <button onclick="changeNeed(${j})">Change request</button></div>`).join("");
+
+  $("stock").innerHTML = data.Stock.map(s =>
+    `<div class="row"><b>${esc(s.pointId)}: ${esc(s.item)}</b><br>
+     ${s.available} available, ${s.reserved} reserved</div>`).join("");
+}
+
+const btn = (i, action, label) => `<button onclick="move(${i},'${action}')">${label}</button>`;
+
+async function send(method, path, body) {
+  try {
+    const r = await fetch(API + path, {method, headers: {"content-type": "application/json"},
+      body: JSON.stringify(body)});
+    const d = await r.json();
+    $("msg").textContent = r.ok
+      ? (d.released ? `Request updated. Released: ${d.released.length}, redirect: ${d.redirected.length}` : "Done: " + d.message)
+      : d.message;
+  } catch (e) {
+    $("msg").textContent = "Request failed. Try again.";
+  }
+  load();
+}
+
+function volunteer() {
+  const v = $("name").value.trim();
+  if (!v) $("msg").textContent = "Enter your volunteer name first.";
+  return v;
+}
+
+function claim(i, j) {
+  const v = volunteer();
+  if (v) send("POST", `/bundles/${encodeURIComponent(data.Bundles[i].bundleId)}/claim`,
+    {volunteer: v, shelterId: data.Needs[j].shelterId});
+}
+
+function move(i, action) {
+  const v = volunteer();
+  if (v) send("POST", `/bundles/${encodeURIComponent(data.Bundles[i].bundleId)}/status`,
+    {action, volunteer: v});
+}
+
+function changeNeed(j) {
+  const n = data.Needs[j];
+  const value = prompt("How many does the shelter need in total?", n.requested);
+  if (value !== null && /^\d+$/.test(value.trim()))
+    send("PUT", "/needs", {shelterId: n.shelterId, item: n.item, requested: Number(value)});
+}
+
+load();
+setInterval(load, 5000);
+</script>
+</body>
+</html>
