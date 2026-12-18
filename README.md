@@ -1,15 +1,15 @@
 <div align="center">
-
+ 
 # 🧣 UshmaDaan
-
+ 
 ### *Ushma* (warmth) + *Daan* (giving)
 **Getting donated blankets and jackets from collection points to shelters, without a single bundle promised twice.**
-
-[![Live Demo](https://img.shields.io/badge/Live_Demo-blanket--run--hwdjm2.amplify.app-B3364A?style=for-the-badge)](https://blanket-run-hwdjm2.amplify.app)
+ 
+[![Live Demo](https://img.shields.io/badge/Live_Demo-Open_the_App-B3364A?style=for-the-badge)](http://ushmadaan-jalaja.s3-website-ap-southeast-2.amazonaws.com/)
 [![AWS Winter Hacks](https://img.shields.io/badge/AWS_Winter_Hacks-WeMakeDevs-FF9900?style=for-the-badge&logo=amazonaws&logoColor=white)](https://www.wemakedevs.org/aws/winter)
 [![Problem](https://img.shields.io/badge/Problem_Statement-Blanket_Run-172A45?style=for-the-badge)](#-the-problem)
-
-![AWS Amplify](https://img.shields.io/badge/AWS_Amplify-FF9900?style=flat-square&logo=awsamplify&logoColor=white)
+ 
+![Amazon S3](https://img.shields.io/badge/Amazon_S3-569A31?style=flat-square&logo=amazons3&logoColor=white)
 ![API Gateway](https://img.shields.io/badge/API_Gateway-A166FF?style=flat-square&logo=amazonapigateway&logoColor=white)
 ![Lambda](https://img.shields.io/badge/AWS_Lambda-FF9900?style=flat-square&logo=awslambda&logoColor=white)
 ![DynamoDB](https://img.shields.io/badge/DynamoDB-4053D6?style=flat-square&logo=amazondynamodb&logoColor=white)
@@ -17,43 +17,45 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=flat-square&logo=javascript&logoColor=black)
 ![HTML5](https://img.shields.io/badge/HTML5-E34F26?style=flat-square&logo=html5&logoColor=white)
 ![CSS3](https://img.shields.io/badge/CSS3-1572B6?style=flat-square&logo=css3&logoColor=white)
-
+ 
 </div>
-
+ 
+> The demo runs on plain HTTP (S3 website hosting) and uses sample data only.
+ 
 ---
-
+ 
 ## 🌨️ The Problem
-
+ 
 Every winter, people donate blankets and jackets, and shelters run short of them. In between sits a volunteer group working from chat messages and spreadsheets. Two things go wrong:
-
+ 
 | What goes wrong | What it causes |
 |---|---|
 | Two volunteers claim the **same bundle** | One drives to an empty collection point |
 | A shelter's **needs change mid-route** | Items reach a shelter that no longer needs them |
-
+ 
 UshmaDaan gives the group one live board showing **what each collection point has, what each shelter needs, and who has claimed which pickup**, and keeps it accurate when people act at the same time.
-
+ 
 ---
-
+ 
 ## ✨ Features
-
+ 
 | 👩‍🚒 Volunteer | 🏠 Shelter | 📦 Collection point |
 |---|---|---|
 | See open bundles and totals | Request blankets or jackets by size | Log donations in seconds |
 | Claim a bundle for a shelter | Raise or lower a request any time | See what's ready and what's claimed |
 | Mark picked up, delivered or released | Track what is still unmet | Stock updates automatically |
 | Return redirected items to stock | | |
-
+ 
 Also included: live refresh every 5 seconds, filters for open and personal pickups, and a mobile-friendly layout.
-
+ 
 ---
-
+ 
 ## 🔐 How the Hard Part Is Solved
-
+ 
 ### 1. Two volunteers claim the same bundle
-
+ 
 A claim is **one all-or-nothing DynamoDB transaction** with three conditions:
-
+ 
 ```mermaid
 flowchart LR
   A[Volunteer taps Claim] --> T{One transaction}
@@ -63,21 +65,21 @@ flowchart LR
   C1 & C2 & C3 --> OK[CLAIMED<br/>stock reserved]
   T -.->|any check fails| NO[Nothing written<br/>409: already claimed]
 ```
-
+ 
 The first request wins. The second changes nothing and sees a clear message.
-
+ 
 ### 2. A shelter's need changes mid-route
-
+ 
 | Bundle status when the request drops | What happens |
 |---|---|
 | `CLAIMED`, not picked up | Released back to `OPEN` and stock restored |
 | `PICKED_UP`, on the way | Marked `REDIRECT`; volunteer returns it to stock |
 | `DELIVERED` | Left untouched |
-
+ 
 The need update itself is conditional, so it fails safely if someone claims while it is being calculated.
-
+ 
 ### Bundle lifecycle
-
+ 
 ```mermaid
 stateDiagram-v2
   [*] --> OPEN: donation logged
@@ -89,14 +91,14 @@ stateDiagram-v2
   REDIRECT --> OPEN: return to stock
   DELIVERED --> [*]
 ```
-
+ 
 ---
-
+ 
 ## 🏗️ Architecture
-
+ 
 ```mermaid
 flowchart LR
-  U[👤 Browser<br/>HTML · CSS · JS] --> AM[AWS Amplify<br/>hosting]
+  U[👤 Browser<br/>HTML · CSS · JS] --> AM[Amazon S3<br/>static website]
   U --> AG[API Gateway<br/>HTTP API]
   AG --> L1[getDashboard]
   AG --> L2[claimBundle]
@@ -105,7 +107,7 @@ flowchart LR
   AG --> L5[addItem]
   L1 & L2 & L3 & L4 & L5 --> DB[(DynamoDB<br/>Bundles · Stock · Needs)]
 ```
-
+ 
 | Method | Route | Lambda | Purpose |
 |---|---|---|---|
 | `GET` | `/dashboard` | `getDashboard` | Read stock, needs and bundles |
@@ -113,41 +115,41 @@ flowchart LR
 | `POST` | `/bundles/{id}/status` | `bundleStatus` | Pickup, deliver, release, return |
 | `PUT` | `/needs` | `updateNeed` | Change a shelter's request |
 | `POST` | `/items` | `addItem` | Log a donation or add a request |
-
+ 
 ### Data model
-
+ 
 | Table | Key | Main attributes |
 |---|---|---|
 | `Bundles` | `bundleId` | `pointId`, `item`, `qty`, `status`, `claimedBy`, `shelterId` |
 | `Stock` | `pointId` + `item` | `available`, `reserved` |
 | `Needs` | `shelterId` + `item` | `requested`, `unmet` |
-
+ 
 ---
-
+ 
 ## 📸 Screenshots
-
+ 
 <!-- Replace each line with your own image: ![Volunteer view](docs/volunteer.png) -->
 | Volunteer view | Shelter view | Collection point view |
 |---|---|---|
 | *add screenshot* | *add screenshot* | *add screenshot* |
-
+ 
 🎥 **Demo video:** *add link*
-
+ 
 ---
-
+ 
 ## 🚀 Try It
-
-1. Open the **[live app](https://blanket-run-hwdjm2.amplify.app)**.
+ 
+1. Open the **[live app](http://ushmadaan-jalaja.s3-website-ap-southeast-2.amazonaws.com/)**.
 2. **Collection point** tab: log a donation, for example 4 medium jackets.
 3. **Shelter** tab: request 4 medium jackets.
 4. **Volunteer** tab: enter your name and claim, then pick up.
 5. Open the app on a second device and try to claim the same bundle. Only one wins.
 6. On the Shelter tab, lower the request while the bundle is on the way and watch it become `REDIRECT`.
-
+ 
 ---
-
+ 
 ## 📁 Repository
-
+ 
 ```
 UshmaDaan/
 ├── index.html          # the web app (HTML, CSS and JavaScript)
@@ -159,11 +161,11 @@ UshmaDaan/
 │   └── addItem.py
 └── README.md
 ```
-
+ 
 ---
-
+ 
 ## 🧭 Limitations and Next Steps
-
+ 
 | Today | Planned |
 |---|---|
 | Volunteers type a name; there is no login | Amazon Cognito sign-in with volunteer, shelter and collection-point roles |
@@ -172,15 +174,16 @@ UshmaDaan/
 | Dashboard scans whole tables | Query by status, point and shelter |
 | Manual console setup | AWS SAM template for one-command deploys |
 | Refresh by polling | Live push updates |
-
+ 
 Use demo data only; the prototype does not yet protect personal details.
-
+ 
 ---
-
+ 
 <div align="center">
-
+ 
 Built solo for **AWS Winter Hacks** by [Jalaja Borkar](https://github.com/jalaja-tech) 🧣
-
+ 
 *Warmth, delivered.*
-
+ 
 </div>
+ 
