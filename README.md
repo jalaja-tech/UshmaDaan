@@ -1,4 +1,4 @@
-<div align="center">
+<img width="1920" height="1200" alt="AWS Lambda Functions List" src="https://github.com/user-attachments/assets/0151008a-a76d-463a-96a2-a5259d292eb0" /><div align="center">
  
 # 🧣 UshmaDaan
  
@@ -144,7 +144,11 @@ flowchart LR
 
 | Lambda | DynamoDB | API Gateway | S3 |
 |---|---|---|---|
-| ![Lambda](docs/aws-lambda.png) | ![DynamoDB](docs/aws-dynamodb.png) | ![API](docs/aws-api.png) | ![S3](docs/aws-s3.png) |
+| ![Lambda](docs/<img width="1920" height="1200" alt="AWS Lambda Functions List" src="https://github.com/user-attachments/assets/1b85c7aa-3cb1-4336-9a62-0f1f4b7fcd4e" />
+.png) | ![DynamoDB](docs/<img width="1920" height="1200" alt="DynamoDB tables List" src="https://github.com/user-attachments/assets/0fc07961-522f-4c2c-b490-bf753dbe4781" />
+.png) | ![API](docs/<img width="1920" height="1200" alt="API Gateway routes" src="https://github.com/user-attachments/assets/f911ba5a-9de2-48fa-9e0b-6eb71d6e1a7d" />
+.png) | ![S3](docs/<img width="1920" height="1200" alt="S3 Website Hosting" src="https://github.com/user-attachments/assets/5236ce01-7a4b-44af-a129-cb072299bc4a" />
+.png) |
  
 ---
  
