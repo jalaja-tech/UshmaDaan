@@ -1,4 +1,4 @@
-<img width="1920" height="1200" alt="AWS Lambda Functions List" src="https://github.com/user-attachments/assets/0151008a-a76d-463a-96a2-a5259d292eb0" /><div align="center">
+<div align="center">
  
 # 🧣 UshmaDaan
  
@@ -46,7 +46,7 @@ UshmaDaan gives the group one live board showing **what each collection point ha
 | Mark picked up, delivered or released | Track what is still unmet | Stock updates automatically |
 | Return redirected items to stock | | |
  
-Also included: live refresh every 5 seconds, filters for open and personal pickups, and a mobile-friendly layout.
+Also included: a landing page with splash screen, About, How it works, FAQ, Contact and Privacy pages, live refresh every 5 seconds, filters for open and personal pickups, and a mobile-friendly layout.
  
 ---
  
@@ -126,40 +126,56 @@ flowchart LR
  
 ---
  
-## 📸 Screenshots
+## ☁️ AWS Services Used
+ 
+UshmaDaan runs **entirely on AWS**, with no servers to manage.
+ 
+| AWS service | What it does in UshmaDaan |
+|---|---|
+| **Amazon S3** | Hosts the web app as a static website |
+| **Amazon API Gateway** (HTTP API) | Public API with 5 routes and CORS |
+| **AWS Lambda** (Python 3.13) | Five functions holding all business logic |
+| **Amazon DynamoDB** | `Bundles`, `Stock` and `Needs` tables; **transactions** prevent double claims |
+| **AWS IAM** | Execution roles giving each function access to the tables |
+| **Amazon CloudWatch** | Logs for every Lambda invocation, used for debugging |
+| **AWS Budgets** | Monthly cost alert on the account |
+ 
+Region: **Asia Pacific (Sydney), `ap-southeast-2`**.
+ 
+---
  
 ## 📸 Screenshots
-
+ 
 ![Landing page](docs/landing.png)
-
+ 
 | Volunteer view | Shelter view | Collection point view |
 |---|---|---|
 | ![Volunteer](docs/volunteer.png) | ![Shelter](docs/shelter.png) | ![Collection point](docs/point.png) |
-
+ 
 | Delivered | Two volunteers, one bundle | Need changes mid-route |
 |---|---|---|
 | ![Delivered](docs/delivered.png) | ![Double claim](docs/double-claim.png) | ![Redirect](docs/redirect.png) |
-
+ 
 ### Running on AWS
-
-| Lambda | DynamoDB | API Gateway | S3 |
-|---|---|---|---|
-| ![Lambda](docs/<img width="1920" height="1200" alt="AWS Lambda Functions List" src="https://github.com/user-attachments/assets/1b85c7aa-3cb1-4336-9a62-0f1f4b7fcd4e" />
-.png) | ![DynamoDB](docs/<img width="1920" height="1200" alt="DynamoDB tables List" src="https://github.com/user-attachments/assets/0fc07961-522f-4c2c-b490-bf753dbe4781" />
-.png) | ![API](docs/<img width="1920" height="1200" alt="API Gateway routes" src="https://github.com/user-attachments/assets/f911ba5a-9de2-48fa-9e0b-6eb71d6e1a7d" />
-.png) | ![S3](docs/<img width="1920" height="1200" alt="S3 Website Hosting" src="https://github.com/user-attachments/assets/5236ce01-7a4b-44af-a129-cb072299bc4a" />
-.png) |
+ 
+| Lambda | DynamoDB |
+|---|---|
+| <img alt="AWS Lambda functions" src="https://github.com/user-attachments/assets/1b85c7aa-3cb1-4336-9a62-0f1f4b7fcd4e" /> | <img alt="DynamoDB tables" src="https://github.com/user-attachments/assets/0fc07961-522f-4c2c-b490-bf753dbe4781" /> |
+ 
+| API Gateway | Amazon S3 |
+|---|---|
+| <img alt="API Gateway routes" src="https://github.com/user-attachments/assets/f911ba5a-9de2-48fa-9e0b-6eb71d6e1a7d" /> | <img alt="S3 website hosting" src="https://github.com/user-attachments/assets/5236ce01-7a4b-44af-a129-cb072299bc4a" /> |
  
 ---
  
 ## 🚀 Try It
  
-1. Open the **[live app](http://ushmadaan-jalaja.s3-website-ap-southeast-2.amazonaws.com/)**.
-2. **Collection point** tab: log a donation, for example 4 medium jackets.
-3. **Shelter** tab: request 4 medium jackets.
-4. **Volunteer** tab: enter your name and claim, then pick up.
-5. Open the app on a second device and try to claim the same bundle. Only one wins.
-6. On the Shelter tab, lower the request while the bundle is on the way and watch it become `REDIRECT`.
+1. Open the **[live app](http://ushmadaan-jalaja.s3-website-ap-southeast-2.amazonaws.com/)** and click **Get started**.
+2. **I run a collection point:** log a donation, for example 4 medium jackets.
+3. **I run a shelter:** request 4 medium jackets.
+4. **I'm a volunteer:** enter your name, claim the bundle, then pick it up and deliver it.
+5. Open the app in a second window and try to claim the same bundle. Only one wins.
+6. On the shelter page, lower a request while a bundle is on the way and watch it become **No longer needed**.
  
 ---
  
@@ -167,13 +183,15 @@ flowchart LR
  
 ```
 UshmaDaan/
-├── index.html          # the web app (HTML, CSS and JavaScript)
+├── index.html          # the website (HTML, CSS and JavaScript)
 ├── backend/
 │   ├── getDashboard.py
 │   ├── claimBundle.py
 │   ├── bundleStatus.py
 │   ├── updateNeed.py
 │   └── addItem.py
+├── docs/               # screenshots
+├── writeup.md          # project write-up
 └── README.md
 ```
  
@@ -183,7 +201,7 @@ UshmaDaan/
  
 | Today | Planned |
 |---|---|
-| Volunteers type a name; there is no login | Amazon Cognito sign-in with volunteer, shelter and collection-point roles |
+| Volunteers type a name; there is no login | Role-based accounts for volunteers, shelters and collection points |
 | Broad IAM permissions for the demo | Least-privilege permission per function |
 | Stuck claims are released by hand | Scheduled Lambda to expire old claims |
 | Dashboard scans whole tables | Query by status, point and shelter |
@@ -196,7 +214,7 @@ Use demo data only; the prototype does not yet protect personal details.
  
 <div align="center">
  
-Built solo for **AWS Winter Hacks** by [Jalaja Borkar](https://github.com/jalaja-tech) 🧣
+Built solo on **AWS** for **AWS Winter Hacks** by [Jalaja Borkar](https://github.com/jalaja-tech) 🧣
  
 *Warmth, delivered.*
  
