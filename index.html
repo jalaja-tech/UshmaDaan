@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UshmaDaan: warm layers, where they're needed</title>
+<meta name="description" content="UshmaDaan connects donated blankets and jackets to shelters, built on AWS.">
+<style>
+:root{--night:#0f1b33;--deep:#16284a;--snow:#f6f9fc;--wool:#c0394f;--lamp:#f2b441;--frost:#d9e5f1;--ink:#16233b;--mute:#5a6b82;--ok:#2f8f6b;--soft:#b9c7dc}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--snow);color:var(--ink);font:16px/1.6 system-ui,sans-serif}
+h1,h2,h3{font-family:Georgia,serif;margin:0;line-height:1.15}
+a{color:inherit}.wrap{max-width:1000px;margin:auto;padding:0 16px}
+.knit{background:repeating-linear-gradient(90deg,var(--wool) 0 18px,var(--lamp) 18px 28px,var(--wool) 28px 46px,#fff 46px 52px)}
+#splash{position:fixed;inset:0;z-index:99;background:radial-gradient(circle at 50% 30%,var(--deep),var(--night));color:#fff;display:grid;place-items:center;text-align:center;transition:opacity .7s,visibility .7s}
+#splash.out{opacity:0;visibility:hidden}
+#splash canvas,.sky canvas{position:absolute;inset:0;width:100%;height:100%}
+.sc{position:relative;padding:16px}.sc h1{font-size:clamp(2.6rem,10vw,5.5rem)}
+.sc h1 span{display:inline-block;opacity:0;transform:translateY(24px);animation:up .6s forwards}
+.sc p{color:var(--soft);opacity:0;animation:up .6s 1s forwards;margin:8px 0 22px}
+.sk{height:14px;width:min(320px,70vw);margin:auto;border-radius:7px;background:#243556;overflow:hidden}
+.sk i{display:block;height:100%;width:0;animation:fill 2s .2s forwards}.sk i{background:repeating-linear-gradient(90deg,var(--wool) 0 14px,var(--lamp) 14px 22px)}
+@keyframes up{to{opacity:1;transform:none}}@keyframes fill{to{width:100%}}
+#veil{position:fixed;inset:0;z-index:80;background:var(--night);display:grid;place-items:center;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
+#veil.on{opacity:1;visibility:visible}#veil div{width:min(240px,60vw);height:12px;border-radius:6px;background:#243556;overflow:hidden}
+#veil i{display:block;height:100%;width:0;background:repeating-linear-gradient(90deg,var(--wool) 0 14px,var(--lamp) 14px 22px)}
+#veil.on i{animation:fill .45s forwards}
+#prog{position:fixed;top:0;left:0;height:5px;width:0;z-index:70}
+header.top{position:sticky;top:0;z-index:60;background:#0f1b33ee;backdrop-filter:blur(8px);color:#fff}
+.bar{display:flex;align-items:center;gap:12px;height:62px}
+.logo{font:700 1.4rem Georgia,serif;text-decoration:none;margin-right:auto}
+#links{display:flex;gap:2px;align-items:center}
+#links a{text-decoration:none;padding:8px 12px;border-radius:20px;color:var(--soft);font-size:.95rem}
+#links a[aria-current=page]{background:#fff2;color:#fff}
+#links a.go{background:var(--lamp);color:var(--night);font-weight:700;margin-left:6px}
+.menu{display:none;background:none;border:1px solid #33466b;color:#fff;padding:6px 12px;border-radius:8px}
+@media(max-width:760px){.menu{display:block}#links{display:none;position:absolute;top:62px;left:0;right:0;flex-direction:column;background:var(--night);padding:10px}#links.open{display:flex}}
+section[data-page]{display:none}section.show{display:block}
+.rv{opacity:0;transform:translateY(28px);transition:opacity .7s,transform .7s;transition-delay:calc(var(--i,0)*90ms)}.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}.sc span,.sc p{animation:none;opacity:1;transform:none}.sk i,#veil.on i{animation:none;width:100%}}
+.hero{background:linear-gradient(var(--night),var(--deep));color:#fff;position:relative;overflow:hidden;padding:72px 0 0}
+.sky{position:absolute;inset:-40px 0 0;will-change:transform}
+.hero .wrap{position:relative}.hero h1{font-size:clamp(2.3rem,7vw,4.4rem);max-width:15ch}
+.lead{font-size:1.15rem;color:var(--soft);max-width:54ch;margin:16px 0 26px}
+.btn{display:inline-block;padding:13px 24px;border-radius:30px;font-weight:700;text-decoration:none;border:0;cursor:pointer;margin:0 8px 8px 0}
+.b1{background:var(--lamp);color:var(--night)}.b2{border:1px solid #6e86b3;color:#fff}
+.hero .knit{height:38px;margin-top:56px;width:0;animation:fill 2.4s 2.2s forwards}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:14px;padding:30px 0}
+.nums div{border-left:4px solid var(--lamp);padding-left:12px;color:var(--mute)}.nums b{display:block;font:700 2rem Georgia,serif;color:var(--ink)}
+.sec{padding:56px 0}.sec h2{font-size:clamp(1.7rem,4vw,2.4rem);margin-bottom:10px}.alt{background:#fff}.dark{background:var(--night);color:#fff}.dark p{color:var(--soft)}
+.cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));margin-top:22px}
+.card{background:#fff;border:1px solid var(--frost);border-radius:12px;padding:16px}
+.role{border-top:6px solid var(--wool);display:flex;flex-direction:column;gap:10px;text-decoration:none}.role:nth-child(2){border-top-color:var(--lamp)}.role:nth-child(3){border-top-color:var(--ok)}
+.role p{margin:0;color:var(--mute);flex:1}.role span{font-weight:700;color:var(--wool)}
+.path{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-top:22px}
+.path div{border-top:6px solid var(--frost);padding-top:10px}.path div:nth-child(2){border-color:var(--lamp)}.path div:nth-child(3){border-color:#8aa0c8}.path div:nth-child(4){border-color:var(--ok)}
+.path span,.small{color:var(--mute);font-size:.95rem}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+.flow span{background:#1b2a4a;border:1px solid #33466b;border-radius:20px;padding:7px 16px}.flow em{color:var(--lamp);font-style:normal}
+.cta{background:var(--wool);color:#fff;text-align:center;padding:48px 16px}
+.page{padding:48px 0 64px}.page h1{font-size:clamp(2rem,5vw,3rem);margin-bottom:12px}.page p,.page li{max-width:68ch}
+details{background:#fff;border:1px solid var(--frost);border-radius:10px;padding:12px 16px;margin-bottom:10px}summary{cursor:pointer;font-weight:700}
+footer{background:var(--night);color:var(--soft);padding:36px 0 28px;font-size:.95rem}
+.fg{display:flex;flex-wrap:wrap;gap:28px;justify-content:space-between}footer a{display:block;text-decoration:none;padding:2px 0}footer a:hover{color:#fff}footer h3{color:#fff;font-size:1rem;margin-bottom:6px}
+.demo{background:#fff4d6;color:#5b4400;font-size:.9rem;padding:6px 16px;text-align:center}
+.ahero{background:var(--night);color:#fff;padding:24px 0}.ahero h1{font-size:clamp(1.6rem,4vw,2.3rem)}
+.scarf{height:20px;border-radius:10px;background:#2a3a5c;overflow:hidden;display:flex;margin:14px 0 6px}
+.scarf i{display:block;height:100%;transition:width .6s}.scarf i:first-child{background:repeating-linear-gradient(90deg,var(--wool) 0 14px,var(--lamp) 14px 22px)}.scarf i+i{background:#8aa0c8}
+.cap{display:flex;flex-wrap:wrap;gap:4px 18px;color:var(--soft);font-size:.92rem}
+nav.tabs{display:flex;gap:6px;padding:16px 0 6px;overflow-x:auto}
+nav.tabs button{background:#fff;color:var(--ink);border:1px solid var(--frost);padding:10px 16px;border-radius:22px;white-space:nowrap}
+nav.tabs button[aria-selected=true]{background:var(--night);color:#fff;border-color:var(--night)}
+input,select,button{font:inherit;padding:10px 12px;border-radius:8px;border:1px solid var(--frost);background:#fff;color:var(--ink)}
+button{background:var(--wool);color:#fff;border:0;cursor:pointer;font-weight:600}button:disabled{opacity:.5}
+:focus-visible{outline:3px solid var(--lamp);outline-offset:2px}
+form{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}form>*{flex:1 1 140px}
+.chips{display:flex;gap:6px;flex:2 1 280px}.chips button{flex:1;background:#fff;color:var(--ink);border:1px solid var(--frost);font-weight:500}.chips button[aria-pressed=true]{background:var(--lamp);border-color:var(--lamp)}
+.grid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}
+.route{color:var(--mute);font-size:.92rem;margin:2px 0 8px}
+.steps{display:flex;gap:4px;margin:8px 0}.steps span{flex:1;height:6px;border-radius:3px;background:var(--frost)}.steps .on{background:var(--ok)}
+.state{font-weight:600}.state.redir{color:var(--wool)}
+.act{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}.act input{width:110px}
+.pb{height:10px;border-radius:5px;background:var(--frost);overflow:hidden;display:flex;margin:8px 0}.pb i{display:block;background:var(--ok)}.pb i+i{background:var(--lamp)}
+.empty{grid-column:1/-1;background:#fff;border:2px dashed var(--frost);border-radius:12px;padding:24px;text-align:center;color:var(--mute)}
+#msg{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:var(--night);color:#fff;padding:12px 18px;border-radius:10px;max-width:92vw;z-index:90}#msg:empty{display:none}
+</style>
+</head>
+<body>
+<div id="splash"><canvas></canvas><div class="sc"><h1 id="st" aria-label="UshmaDaan"></h1><p>Warmth, delivered.</p><div class="sk"><i></i></div></div></div>
+<div id="veil"><div><i></i></div></div>
+<div id="prog" class="knit"></div>
+<header class="top"><div class="wrap bar">
+<a class="logo" href="#/home">UshmaDaan</a>
+<button class="menu" id="menu" aria-label="Menu">Menu</button>
+<nav id="links" aria-label="Main"><a href="#/home">Home</a><a href="#/about">About</a><a href="#/how">How it works</a><a href="#/faq">FAQ</a><a href="#/contact">Contact</a><a class="go" href="#/app">Get started</a></nav>
+</div></header>
+<main id="pages">
+
+<section data-page="home">
+<div class="hero"><div class="sky"><canvas></canvas></div><div class="wrap">
+<h1>Every blanket has a bed waiting for it.</h1>
+<p class="lead">UshmaDaan connects donated blankets and jackets to the shelters asking for them. Volunteers see what is ready, what is needed and what is already on its way, and no bundle is ever promised twice.</p>
+<a class="btn b1" href="#/app">Get started</a><a class="btn b2" href="#/how">See how it works</a>
+<div class="knit"></div></div></div>
+<div class="wrap nums rv"><div><b data-n="avail">0</b>ready at collection points</div><div><b data-n="unmet">0</b>still needed by shelters</div><div><b data-n="way">0</b>on the way now</div><div><b data-n="done">0</b>delivered so far</div></div>
+<div class="sec alt"><div class="wrap"><h2 class="rv">Three roles, one live board</h2>
+<div class="cards">
+<a class="card role rv" style="--i:0" href="#/app/volunteer"><h3>Volunteer</h3><p>See open bundles, claim one for a shelter that needs it, and follow it to the door.</p><span>Enter as a volunteer</span></a>
+<a class="card role rv" style="--i:1" href="#/app/shelter"><h3>Shelter</h3><p>Ask for blankets and jackets by size. Change a request any time, even mid-route.</p><span>Enter as a shelter</span></a>
+<a class="card role rv" style="--i:2" href="#/app/point"><h3>Collection point</h3><p>Log each donation. It becomes a bundle that volunteers can claim.</p><span>Enter as a collection point</span></a>
+</div></div></div>
+<div class="sec"><div class="wrap"><h2 class="rv">How a bundle travels</h2>
+<div class="path"><div class="rv" style="--i:0"><b>Donated</b><br><span>A collection point logs it and stock goes up.</span></div><div class="rv" style="--i:1"><b>Claimed</b><br><span>One volunteer claims it for one shelter.</span></div><div class="rv" style="--i:2"><b>On the way</b><br><span>If the need drops, it is redirected, not wasted.</span></div><div class="rv" style="--i:3"><b>Delivered</b><br><span>The shelter's request is filled and counts update.</span></div></div></div></div>
+<div class="sec dark"><div class="wrap"><h2 class="rv">Built on AWS</h2><p class="rv">Fully serverless: nothing to patch, nothing sitting idle.</p>
+<div class="flow rv"><span>Browser</span><em>→</em><span>Amazon S3</span><em>→</em><span>Amazon API Gateway</span><em>→</em><span>AWS Lambda</span><em>→</em><span>Amazon DynamoDB</span></div></div></div>
+<div class="cta"><h2 class="rv">Winter is long. Let's get it moving.</h2><p>Pick a role and start in under a minute.</p><a class="btn b1" href="#/app">Get started</a></div>
+</section>
+
+<section data-page="about"><div class="wrap page">
+<h1 class="rv">About UshmaDaan</h1>
+<p class="rv"><i>Ushma</i> means warmth and <i>Daan</i> means giving. Together they describe the whole idea: turning donated warmth into something a cold night can actually use.</p>
+<h2 class="rv" style="margin-top:28px">The problem</h2>
+<p class="rv">Every winter, people donate blankets and jackets while shelters run short. In between, volunteer groups coordinate by chat and spreadsheet. Two things go wrong: volunteers collect the same bundle, and items arrive after a shelter's need has changed.</p>
+<h2 class="rv" style="margin-top:28px">What we built</h2>
+<p class="rv">One live board showing what each collection point has, what each shelter has asked for, and which pickups volunteers have claimed. It stays accurate as people act at the same moment and as shelters change their requests.</p>
+<h2 class="rv" style="margin-top:28px">Principles</h2>
+<div class="cards"><div class="card rv" style="--i:0"><h3>Never promise twice</h3><p>A bundle belongs to exactly one volunteer and one shelter at a time.</p></div><div class="card rv" style="--i:1"><h3>Needs can change</h3><p>Requests move up and down, and the system adjusts instead of wasting items.</p></div><div class="card rv" style="--i:2"><h3>Simple for volunteers</h3><p>Three roles, plain words, and one clear next step on every card.</p></div></div>
+<h2 class="rv" style="margin-top:28px">Who built it</h2>
+<p class="rv">UshmaDaan was designed and built solo by Jalaja Borkar for AWS Winter Hacks, on Amazon S3, API Gateway, Lambda and DynamoDB.</p>
+</div></section>
+
+<section data-page="how"><div class="wrap page">
+<h1 class="rv">How it works</h1>
+<p class="rv">Each role has its own view of the same live board.</p>
+<div class="cards">
+<div class="card rv" style="--i:0"><h3>Collection point</h3><p>Log a donation by item and size. It appears as a bundle and adds to the stock.</p></div>
+<div class="card rv" style="--i:1"><h3>Shelter</h3><p>Request what you need. Change the number at any time and watch the progress bar fill.</p></div>
+<div class="card rv" style="--i:2"><h3>Volunteer</h3><p>Claim a bundle for a shelter that needs it, mark it picked up, then delivered.</p></div></div>
+<h2 class="rv" style="margin-top:32px">When a need changes mid-route</h2>
+<div class="path"><div class="rv"><b>Not yet collected</b><br><span>The bundle goes back to the open list and stock is restored.</span></div><div class="rv" style="--i:1"><b>Already on the way</b><br><span>It is marked as no longer needed and the volunteer returns it to stock.</span></div><div class="rv" style="--i:2"><b>Already delivered</b><br><span>Nothing changes.</span></div></div>
+<h2 class="rv" style="margin-top:32px">Behind the scenes</h2>
+<div class="flow rv" style="color:#16233b"><span style="background:#fff;color:#16233b">Browser</span><em>→</em><span style="background:#fff;color:#16233b">Amazon S3</span><em>→</em><span style="background:#fff;color:#16233b">API Gateway</span><em>→</em><span style="background:#fff;color:#16233b">Lambda</span><em>→</em><span style="background:#fff;color:#16233b">DynamoDB</span></div>
+<p class="rv small">Static pages come from Amazon S3. Every action goes through Amazon API Gateway to an AWS Lambda function that reads and writes Amazon DynamoDB tables for bundles, stock and needs.</p>
+<p class="rv"><a class="btn b1" href="#/app" style="color:#0f1b33">Get started</a></p>
+</div></section>
+
+<section data-page="faq"><div class="wrap page">
+<h1 class="rv">Frequently asked questions</h1>
+<details class="rv"><summary>Who can use UshmaDaan?</summary><p>Volunteers, shelters and collection points. Choose your role on the Get started page.</p></details>
+<details class="rv"><summary>What items can be donated?</summary><p>Blankets and jackets, in sizes Kids, S, M and L.</p></details>
+<details class="rv"><summary>What if a bundle is claimed twice?</summary><p>Only one claim succeeds. The other volunteer is told it was already taken and can pick another bundle.</p></details>
+<details class="rv"><summary>What if a shelter changes its request?</summary><p>Bundles not yet collected return to the open list. Bundles already on the way are marked so the volunteer can return them to stock.</p></details>
+<details class="rv"><summary>Is the data real?</summary><p>This is a demo with sample data. Please don't enter real personal details.</p></details>
+<details class="rv"><summary>Which AWS services does it use?</summary><p>Amazon S3, Amazon API Gateway, AWS Lambda and Amazon DynamoDB, with IAM and CloudWatch behind them.</p></details>
+</div></section>
+
+<section data-page="contact"><div class="wrap page">
+<h1 class="rv">Contact</h1>
+<p class="rv">Questions, ideas or bug reports are welcome.</p>
+<div class="cards"><a class="card rv" href="https://github.com/jalaja-tech/UshmaDaan/issues" target="_blank" rel="noopener"><h3>Report an issue</h3><p>Open an issue on GitHub.</p></a>
+<a class="card rv" style="--i:1" href="https://github.com/jalaja-tech/UshmaDaan" target="_blank" rel="noopener"><h3>View the code</h3><p>Browse the source on GitHub.</p></a>
+<a class="card rv" style="--i:2" href="https://github.com/jalaja-tech" target="_blank" rel="noopener"><h3>The builder</h3><p>Jalaja Borkar on GitHub.</p></a></div>
+</div></section>
+
+<section data-page="privacy"><div class="wrap page">
+<h1 class="rv">Privacy and terms</h1>
+<h2 class="rv">What we store</h2>
+<ul class="rv"><li>The names you type (volunteer, shelter and collection point names)</li><li>Item types, sizes, quantities and bundle statuses</li></ul>
+<p class="rv">This data lives in Amazon DynamoDB in the AWS Asia Pacific (Sydney) region. Your volunteer name is also kept in your own browser so you don't have to retype it.</p>
+<h2 class="rv">What we don't do</h2>
+<p class="rv">We collect no passwords, payment details, advertising identifiers or tracking cookies.</p>
+<h2 class="rv">Demo terms</h2>
+<p class="rv">UshmaDaan is a demonstration built for AWS Winter Hacks. It uses sample data, comes with no guarantees, and is not an emergency service. Please don't enter real personal information. To have something removed, open an issue on the Contact page.</p>
+</div></section>
+
+<section data-page="404"><div class="wrap page"><h1>Page not found</h1><p>That page doesn't exist. <a href="#/home">Go back home</a>.</p></div></section>
+
+<section data-page="app">
+<div class="demo">Demo access: choose a role and type a name. The data is sample data.</div>
+<div class="ahero"><div class="wrap"><h1>Live board</h1>
+<div class="scarf" role="img" aria-label="Share of shelter requests delivered or on the way"><i id="b1"></i><i id="b2"></i></div>
+<div class="cap" id="cap"></div></div></div>
+<div class="wrap"><nav class="tabs" id="tabs" aria-label="Choose your role"><button data-tab="volunteer">I'm a volunteer</button><button data-tab="shelter">I run a shelter</button><button data-tab="point">I run a collection point</button></nav>
+<p class="small" id="intro"></p><form id="form"></form>
+<div id="list" class="grid" aria-live="polite"><div class="empty">Loading the latest numbers…</div></div><div style="height:64px"></div></div>
+</section>
+</main>
+<footer><div class="wrap fg">
+<div><h3>UshmaDaan</h3><p>Warmth, delivered.<br>Built on AWS for AWS Winter Hacks.</p></div>
+<div><h3>Explore</h3><a href="#/about">About</a><a href="#/how">How it works</a><a href="#/faq">FAQ</a></div>
+<div><h3>More</h3><a href="#/contact">Contact</a><a href="#/privacy">Privacy and terms</a><a href="https://github.com/jalaja-tech/UshmaDaan" target="_blank" rel="noopener">GitHub</a></div>
+<div><h3>Powered by</h3><p>Amazon S3 · API Gateway<br>AWS Lambda · DynamoDB</p></div>
+</div></footer>
+<div id="msg" role="status"></div>
+<datalist id="points"></datalist><datalist id="shelters"></datalist>
+<script>
+const API = "https://j6nyoy0grk.execute-api.ap-southeast-2.amazonaws.com";
+const $ = id => document.getElementById(id);
+const esc = t => String(t ?? "").replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
+const nice = i => { const [t, s] = i.split("#"); return t[0].toUpperCase() + t.slice(1) + " (" + s + ")"; };
+const calm = matchMedia("(prefers-reduced-motion:reduce)").matches;
+const LABEL = {OPEN:"Waiting for a volunteer",CLAIMED:"Claimed, ready to collect",PICKED_UP:"On the way",DELIVERED:"Delivered",REDIRECT:"No longer needed"};
+const STEP = {OPEN:0,CLAIMED:1,PICKED_UP:2,DELIVERED:3};
+const INTRO = {volunteer:"Find a bundle, claim it for a shelter that needs it, and follow it to the door.",shelter:"Tell volunteers what you need. You can change a request any time, even while a bundle is on the way.",point:"Log what has been donated. It becomes a bundle that volunteers can claim."};
+let data = {Bundles:[],Stock:[],Needs:[]}, tab = "volunteer", view = "", timer;
+let me = ""; try { me = localStorage.getItem("name") || ""; } catch (e) {}
+const sum = (a, k = "qty") => a.reduce((t, x) => t + Number(x[k] || 0), 0);
+const by = s => data.Bundles.filter(b => s.includes(b.status));
+
+/* snow */
+function snow(cv, n) {
+  if (calm) return () => {};
+  const c = cv.getContext("2d"); let w, h, f = [], on = true;
+  const size = () => { w = cv.width = cv.offsetWidth; h = cv.height = cv.offsetHeight; };
+  size(); addEventListener("resize", size);
+  for (let i = 0; i < n; i++) f.push({x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2.4, v: .25 + Math.random() * .8});
+  (function tick() {
+    if (!on) return;
+    if (cv.width !== cv.offsetWidth || cv.height !== cv.offsetHeight) size();
+    c.clearRect(0, 0, w, h); c.fillStyle = "rgba(255,255,255,.8)";
+    f.forEach(p => { p.y += p.v / 400; p.x += Math.sin(p.y * 12 + p.r) / 900; if (p.y > 1) p.y = 0; c.beginPath(); c.arc(p.x * w, p.y * h, p.r, 0, 6.3); c.fill(); });
+    requestAnimationFrame(tick);
+  })();
+  return () => { on = false; };
+}
+
+/* splash */
+const st = $("st");
+[..."UshmaDaan"].forEach((ch, i) => { const s = document.createElement("span"); s.textContent = ch; s.style.animationDelay = i * 70 + "ms"; st.append(s); });
+const stopSplash = snow($("splash").querySelector("canvas"), 90);
+const endSplash = () => { $("splash").classList.add("out"); setTimeout(stopSplash, 800); };
+let seen = false; try { seen = sessionStorage.getItem("seen"); sessionStorage.setItem("seen", "1"); } catch (e) {}
+if (seen) { $("splash").remove(); stopSplash(); } else { setTimeout(endSplash, calm ? 600 : 2700); $("splash").onclick = endSplash; }
+snow(document.querySelector(".sky canvas"), 70);
+
+/* router */
+const PAGES = ["home","about","how","faq","contact","privacy","app"];
+let current = "";
+function route() {
+  const p = location.hash.replace(/^#\/?/, "").split("/");
+  const page = p[0] || "home", known = PAGES.includes(page);
+  if (page === "app" && ["volunteer","shelter","point"].includes(p[1])) { tab = p[1]; drawForm(); draw(); }
+  const key = known ? page : "404";
+  if (key === current) return;
+  const swap = () => {
+    document.querySelectorAll("section[data-page]").forEach(s => s.classList.toggle("show", s.dataset.page === key));
+    document.querySelectorAll("#links a").forEach(a => a.removeAttribute("aria-current"));
+    const a = document.querySelector(`#links a[href="#/${key}"]`); if (a && !a.classList.contains("go")) a.setAttribute("aria-current", "page");
+    document.title = (key === "home" ? "UshmaDaan: warm layers, where they're needed" : "UshmaDaan | " + key);
+    scrollTo(0, 0); $("links").classList.remove("open");
+  };
+  if (!current) { current = key; swap(); return; }
+  current = key; $("veil").classList.add("on");
+  setTimeout(() => { swap(); $("veil").classList.remove("on"); }, calm ? 0 : 450);
+}
+addEventListener("hashchange", route);
+$("menu").onclick = () => $("links").classList.toggle("open");
+
+/* scroll effects */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), {threshold: .12});
+document.querySelectorAll(".rv").forEach(el => io.observe(el));
+addEventListener("scroll", () => {
+  const y = scrollY, max = document.documentElement.scrollHeight - innerHeight;
+  $("prog").style.width = (max > 0 ? y / max * 100 : 0) + "%";
+  if (!calm) document.querySelector(".sky").style.transform = `translateY(${Math.min(y, 600) * .25}px)`;
+}, {passive: true});
+
+/* app */
+const itemFields = `<select name="type" aria-label="Item"><option value="blanket">Blanket</option><option value="jacket">Jacket</option></select>
+<select name="size" aria-label="Size"><option>Kids</option><option>S</option><option>M</option><option selected>L</option></select>
+<input name="qty" type="number" min="1" max="500" required placeholder="How many" aria-label="How many">`;
+
+function drawForm() {
+  $("form").innerHTML =
+    tab === "volunteer" ? `<input id="name" placeholder="Your name (needed to claim)" aria-label="Your name" maxlength="40" value="${esc(me)}">
+      <div class="chips">${[["","All"],["OPEN","Open"],["mine","Mine"],["DELIVERED","Delivered"]].map(([v, l]) => `<button type="button" data-v="${v}" aria-pressed="${view === v}">${l}</button>`).join("")}</div>` :
+    tab === "shelter" ? `<input name="who" list="shelters" required maxlength="40" placeholder="Shelter name" aria-label="Shelter name">${itemFields}<button>Request items</button>` :
+    `<input name="who" list="points" required maxlength="40" placeholder="Collection point name" aria-label="Collection point name">${itemFields}<button>Log donation</button>`;
+  $("intro").textContent = INTRO[tab];
+  document.querySelectorAll("#tabs button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === tab));
+}
+
+const btn = (a, id, text) => `<button type="button" data-a="${a}" data-id="${esc(id)}">${text}</button>`;
+
+function bundleCard(b) {
+  let act = "";
+  if (b.status === "OPEN") {
+    const s = data.Needs.filter(n => n.item === b.item && n.unmet >= b.qty);
+    act = s.length ? `<select aria-label="Deliver to">${s.map(n => `<option>${esc(n.shelterId)}</option>`).join("")}</select>${btn("claim", b.bundleId, "Claim this bundle")}` : `<span class="small">No shelter needs this exact item yet.</span>`;
+  } else if (b.claimedBy === me) {
+    if (b.status === "CLAIMED") act = btn("pickup", b.bundleId, "I've picked it up") + btn("release", b.bundleId, "Release");
+    if (b.status === "PICKED_UP") act = btn("deliver", b.bundleId, "I've delivered it");
+    if (b.status === "REDIRECT") act = btn("return", b.bundleId, "Return to stock");
+  }
+  const sp = b.status === "REDIRECT" ? "" : `<div class="steps" aria-hidden="true">${[0,1,2,3].map(i => `<span class="${i <= STEP[b.status] ? "on" : ""}"></span>`).join("")}</div>`;
+  return `<article class="card"><h3>${b.qty} × ${esc(nice(b.item))}</h3>
+    <div class="route">${esc(b.pointId)} to ${b.shelterId ? esc(b.shelterId) : "a shelter to be chosen"}</div>${sp}
+    <div class="state ${b.status === "REDIRECT" ? "redir" : ""}">${LABEL[b.status] || esc(b.status)}${b.claimedBy ? " · " + esc(b.claimedBy) : ""}</div>
+    ${act ? `<div class="act">${act}</div>` : ""}</article>`;
+}
+
+function needCard(n, i) {
+  const mine = data.Bundles.filter(b => b.shelterId === n.shelterId && b.item === n.item);
+  const done = sum(mine.filter(b => b.status === "DELIVERED")), way = sum(mine.filter(b => ["CLAIMED","PICKED_UP"].includes(b.status)));
+  const pct = x => n.requested ? Math.min(100, x / n.requested * 100) : 0;
+  return `<article class="card"><h3>${esc(n.shelterId)}</h3><div class="route">${esc(nice(n.item))}, ${n.requested} requested</div>
+    <div class="pb" role="img" aria-label="${done} delivered, ${way} on the way"><i style="width:${pct(done)}%"></i><i style="width:${pct(way)}%"></i></div>
+    <div class="small">${done} delivered · ${way} on the way · ${n.unmet} still needed</div>
+    <div class="act"><input type="number" min="0" aria-label="New total requested" placeholder="New total">${btn("need", i, "Update request")}</div></article>`;
+}
+
+function stockCard(s) {
+  const t = Number(s.available) + Number(s.reserved);
+  return `<article class="card"><h3>${esc(s.pointId)}</h3><div class="route">${esc(nice(s.item))}</div>
+    <div class="pb"><i style="width:${t ? s.reserved / t * 100 : 0}%"></i><i style="width:${t ? s.available / t * 100 : 0}%"></i></div>
+    <div class="small">${s.available} ready to claim · ${s.reserved} already claimed</div></article>`;
+}
+
+function draw() {
+  const asked = sum(data.Needs, "requested"), done = sum(by(["DELIVERED"])), way = sum(by(["CLAIMED","PICKED_UP"]));
+  const v = {avail: sum(data.Stock, "available"), unmet: sum(data.Needs, "unmet"), way, done};
+  document.querySelectorAll("[data-n]").forEach(el => el.textContent = v[el.dataset.n]);
+  $("b1").style.width = (asked ? Math.min(100, done / asked * 100) : 0) + "%";
+  $("b2").style.width = (asked ? Math.min(100 - done / asked * 100, way / asked * 100) : 0) + "%";
+  $("cap").innerHTML = `<span>${asked ? Math.round(done / asked * 100) : 0}% of requests delivered</span><span>${way} items on the way</span>`;
+  const uniq = k => data[k === "Stock" ? "Stock" : "Needs"].map(x => x.pointId || x.shelterId).filter((x, i, a) => a.indexOf(x) === i).map(x => `<option value="${esc(x)}">`).join("");
+  $("points").innerHTML = uniq("Stock"); $("shelters").innerHTML = uniq("Needs");
+  let html, none;
+  if (tab === "volunteer") {
+    html = data.Bundles.filter(b => !view || (view === "mine" ? b.claimedBy === me : b.status === view)).map(bundleCard);
+    none = view === "mine" ? "You haven't claimed anything yet. Enter your name and claim an open bundle." : "No bundles here yet. Ask a collection point to log a donation.";
+  } else if (tab === "shelter") { html = data.Needs.map(needCard); none = "No requests yet. Use the form to ask for blankets or jackets."; }
+  else { html = data.Stock.map(stockCard); none = "Nothing logged yet. Use the form to record a donation."; }
+  $("list").innerHTML = html.join("") || `<div class="empty">${none}</div>`;
+}
+
+function say(text) { $("msg").textContent = text; clearTimeout(timer); timer = setTimeout(() => $("msg").textContent = "", 4000); }
+
+async function load(force) {
+  if (!force && $("list").contains(document.activeElement)) return;
+  try { data = await (await fetch(API + "/dashboard")).json(); draw(); }
+  catch (e) { say("Can't reach the server. Retrying shortly."); }
+}
+
+async function send(method, path, body, ok) {
+  try {
+    const r = await fetch(API + path, {method, headers:{"content-type":"application/json"}, body:JSON.stringify(body)});
+    const d = await r.json();
+    say(r.ok ? ok : d.message || "Something went wrong.");
+    await load(true);
+    return r.ok;
+  } catch (e) { say("Request failed. Check your connection and try again."); }
+}
+
+$("tabs").onclick = e => { if (e.target.dataset.tab) { tab = e.target.dataset.tab; history.replaceState(null, "", "#/app/" + tab); drawForm(); draw(); } };
+$("form").onclick = e => { const c = e.target.closest(".chips button"); if (c) { view = c.dataset.v; drawForm(); draw(); } };
+$("form").oninput = e => { if (e.target.id === "name") { me = e.target.value.trim(); try { localStorage.setItem("name", me); } catch (x) {} draw(); } };
+$("form").onsubmit = async e => {
+  e.preventDefault();
+  const f = Object.fromEntries(new FormData(e.target)), button = e.submitter;
+  button.disabled = true;
+  if (await send("POST", "/items", {kind: tab === "shelter" ? "need" : "donation", name: f.who.trim(), item: f.type + "#" + f.size, qty: Number(f.qty)}, tab === "shelter" ? "Request saved." : "Donation logged.")) e.target.reset();
+  button.disabled = false;
+};
+$("list").onclick = async e => {
+  const t = e.target.closest("button");
+  if (!t) return;
+  const {a, id} = t.dataset;
+  if (a === "need") {
+    const n = data.Needs[id], v = t.previousElementSibling.value;
+    if (v === "") return say("Enter the new total first.");
+    t.disabled = true;
+    await send("PUT", "/needs", {shelterId:n.shelterId, item:n.item, requested:Number(v)}, "Request updated.");
+  } else {
+    if (!me) return say("Enter your name at the top first.");
+    t.disabled = true;
+    const path = "/bundles/" + encodeURIComponent(id);
+    if (a === "claim") await send("POST", path + "/claim", {volunteer:me, shelterId:t.previousElementSibling.value}, "Claimed. It's yours.");
+    else await send("POST", path + "/status", {volunteer:me, action:a}, "Status updated.");
+  }
+  t.disabled = false;
+};
+drawForm(); route(); load(true); setInterval(load, 5000);
+</script>
+</body>
+</html>
