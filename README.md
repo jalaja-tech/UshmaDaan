@@ -128,12 +128,23 @@ flowchart LR
  
 ## 📸 Screenshots
  
-<!-- Replace each line with your own image: ![Volunteer view](docs/volunteer.png) -->
+## 📸 Screenshots
+
+![Landing page](docs/landing.png)
+
 | Volunteer view | Shelter view | Collection point view |
 |---|---|---|
-| *add screenshot* | *add screenshot* | *add screenshot* |
- 
-🎥 **Demo video:** *add link*
+| ![Volunteer](docs/volunteer.png) | ![Shelter](docs/shelter.png) | ![Collection point](docs/point.png) |
+
+| Delivered | Two volunteers, one bundle | Need changes mid-route |
+|---|---|---|
+| ![Delivered](docs/delivered.png) | ![Double claim](docs/double-claim.png) | ![Redirect](docs/redirect.png) |
+
+### Running on AWS
+
+| Lambda | DynamoDB | API Gateway | S3 |
+|---|---|---|---|
+| ![Lambda](docs/aws-lambda.png) | ![DynamoDB](docs/aws-dynamodb.png) | ![API](docs/aws-api.png) | ![S3](docs/aws-s3.png) |
  
 ---
  
